@@ -4,24 +4,22 @@ from flask import Flask, request
 
 app = Flask(__name__)
 
-# Vulnerabilidad 1: SQL Injection (CWE-89)
+# Remediación 1: Consulta parametrizada contra SQL Injection
 @app.route("/usuario")
 def obtener_usuario():
-    username = request.args.get("username")
+    username = request.args.get("username", "")
     conn = sqlite3.connect("usuarios.db")
     cursor = conn.cursor()
-    # Concatenación insegura
-    query = f"SELECT * FROM users WHERE username = '{username}'"
-    cursor.execute(query)
+    query = "SELECT * FROM users WHERE username = ?"
+    cursor.execute(query, (username,))
     return str(cursor.fetchall())
 
-# Vulnerabilidad 2: Command Injection (CWE-78)
+# Remediación 2: Lista de argumentos y shell=False contra Command Injection
 @app.route("/ping")
 def hacer_ping():
-    ip = request.args.get("ip")
-    # Uso inseguro de shell=True con entrada del usuario
-    resultado = subprocess.check_output(f"ping -c 1 {ip}", shell=True)
+    ip = request.args.get("ip", "")
+    resultado = subprocess.check_output(["ping", "-c", "1", ip], shell=False)
     return resultado
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
